@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:search" content="App de trabalho com três abas: apontamentos de horas por dia, com tipo de serviço e total; lembretes com data, hora, prioridade e observações; e um cronograma diário onde os lembretes escolhidos para o dia ganham horário e barra de progresso. Tem backup em arquivo para baixar e restaurar. Marque lembretes como concluídos, filtre pendentes e veja os atrasados. Cartões claros com abas no topo, parecido com um app de tarefas e timesheet.">
+<title>Acompanhamento de Tarefas</title>
+<style>
+:root{--bg:#10151c;--card:#19212b;--tx:#e8edf4;--mut:#93a0b2;--bd:#2b3644;--ac:#5b8dff;--acx:#0b1220;--dg:#ff7a7a;--ok:#5fd394;color-scheme:dark;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10151c;--card:#19212b;--tx:#e8edf4;--mut:#93a0b2;--bd:#2b3644;--ac:#5b8dff;--acx:#0b1220;--dg:#ff7a7a;--ok:#5fd394;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10151c;--card:#19212b;--tx:#e8edf4;--mut:#93a0b2;--bd:#2b3644;--ac:#5b8dff;--acx:#0b1220;--dg:#ff7a7a;--ok:#5fd394;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}
+body{overflow-x:clip}
+input,select,textarea{min-width:0;max-width:100%}
+input[type=date],input[type=time],select{min-height:44px}
+.act button{min-height:36px}
+h1{font-size:1.35rem;margin:4px 0 2px}
+.sub{color:var(--mut);font-size:.85rem;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:14px}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+.tm{display:flex;align-items:center;gap:4px}.tm select{flex:1;min-width:0}
+label{display:block;font-size:.78rem;color:var(--mut);margin:8px 0 4px}
+input,button{font:inherit}
+input[type=text],input[type=time],input[type=date],select{width:100%;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx)}
+.btn{border:0;border-radius:10px;padding:11px 14px;background:var(--ac);color:var(--acx);font-weight:600;cursor:pointer}
+.btn.sec{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+.btn.full{width:100%;margin-top:12px}
+.nav{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.nav input{flex:1}.nav .btn{padding:10px 14px}
+.sum{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.tot{font-size:1.3rem;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{background:var(--bg);border:1px solid var(--bd);border-radius:99px;padding:3px 10px;font-size:.78rem;color:var(--mut)}
+.item{border-top:1px solid var(--bd);padding:10px 0}
+.item:first-child{border-top:0}
+.top{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.tag{display:inline-block;background:var(--ac);color:var(--acx);border-radius:6px;padding:1px 8px;font-size:.75rem;margin-top:4px}
+.dsc{color:var(--tx);margin-top:4px;white-space:pre-wrap;word-break:break-word}
+.act{display:flex;gap:14px;margin-top:6px}
+.act button{background:none;border:0;color:var(--mut);padding:2px 0;font-size:.85rem;cursor:pointer}
+.act .del{color:var(--dg)}
+.empty{color:var(--mut);text-align:center;padding:18px 0}
+#st{font-size:.8rem}
+.ok{color:var(--ok)}.warn{color:var(--mut)}
+.err{color:var(--dg);font-size:.85rem;margin-top:8px;min-height:1em}
+.tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:4px;margin-bottom:14px}
+.tabs button{flex:1;border:0;background:none;color:var(--mut);border-radius:9px;padding:10px;font:inherit;font-weight:600;cursor:pointer;min-height:44px}
+.tabs button[aria-selected="true"]{background:var(--ac);color:var(--acx)}
+.bdg{display:inline-block;min-width:1.5em;padding:0 6px;border-radius:99px;background:var(--dg);color:#fff;font-size:.75rem;margin-left:4px;line-height:1.5}
+textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit;resize:vertical}
+.flt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.flt button{background:transparent;border:1px solid var(--bd);border-radius:99px;padding:6px 14px;font:inherit;font-size:.85rem;color:var(--tx);cursor:pointer;min-height:38px}
+.flt button[aria-pressed="true"]{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+.lem{display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--bd);padding:10px 0 10px 10px;border-left:4px solid var(--bd)}
+.lem:first-child{border-top:0}
+.lem.alta{border-left-color:#c2410c}.lem.media{border-left-color:#ca8a04}.lem.baixa{border-left-color:var(--ok)}
+.lem input[type=checkbox]{width:22px;height:22px;margin-top:2px;flex:none;accent-color:var(--ac)}
+.lem .bd{flex:1;min-width:0}
+.lem .tt{font-weight:600;word-break:break-word}
+.lem.done .tt{text-decoration:line-through;color:var(--mut)}
+.lem .mt{font-size:.8rem;color:var(--mut);margin-top:2px}
+.late{color:var(--dg);font-weight:600}
+.lem.editing{outline:2px solid var(--ac);outline-offset:-2px}
+#pA[hidden],#pL[hidden],#pC[hidden]{display:none!important}
+.act .pl{color:var(--ac);font-weight:600}
+.lem input.hp{width:6.6em;flex:none;min-height:38px;padding:6px 8px;font-size:.9rem}
+.pbar{height:8px;background:var(--bg);border-radius:99px;overflow:hidden;margin-top:8px}
+.pbar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+.chd{font-size:.8rem;color:var(--dg);font-weight:600;padding:12px 0 4px;border-top:1px solid var(--bd)}
+#pC{max-width:760px}
+.bk{margin-top:24px}
+.bk .row{gap:8px}
+#bkst{font-size:.8rem;text-align:right}
+@media (prefers-reduced-motion:reduce){.pbar i{transition:none}}
+@media (max-width:520px){
+  main{padding:12px}
+  h1{font-size:1.2rem}
+  .card{padding:12px;border-radius:12px}
+  .row{flex-direction:column;gap:0}
+  .tabs button{padding:8px 4px;font-size:.82rem}
+  .lem input.hp{width:5.8em}
+  .nav .btn{min-width:44px}
+}
+@media (min-width:900px){
+  main{max-width:1120px;padding:24px}
+  h1{font-size:1.6rem}
+  .tabs{max-width:620px}
+  #pA,#pL{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);column-gap:20px;align-items:start}
+  #pA>*,#pL>*{grid-column:2}
+  #pA>form,#pL>form{grid-column:1;grid-row:1/span 6;position:sticky;top:16px;margin-bottom:0}
+  #pL>#lres{grid-column:1/-1}
+  #pL>form{grid-row:2/span 6}
+  .item,.lem{padding-top:12px;padding-bottom:12px}
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>Apontamentos e lembretes</h1>
+  <div class="sub"><span id="st" class="warn">Conectando…</span></div>
+
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" id="tA" aria-selected="true">📋 Apontamentos</button>
+    <button type="button" role="tab" id="tL" aria-selected="false">🔔 Lembretes<span class="bdg" id="lbdg" hidden></span></button>
+    <button type="button" role="tab" id="tC" aria-selected="false">🗓 Cronograma<span class="bdg" id="cbdg" hidden style="background:var(--ac);color:var(--acx)"></span></button>
+  </div>
+
+  <section id="pA">
+  <form class="card" id="f" onsubmit="return false">
+    <div class="row">
+      <div><label for="d">Data</label><input type="date" id="d"></div>
+    </div>
+    <div class="row">
+      <div><label for="ih">Hora inicial</label><div class="tm"><select id="ih"></select><span>:</span><select id="im"></select></div><input type="hidden" id="i"></div>
+      <div><label for="eh">Hora final (opcional)</label><div class="tm"><select id="eh"></select><span>:</span><select id="em"></select></div><input type="hidden" id="e"></div>
+    </div>
+    <label for="t">Tipo de serviço</label>
+    <input type="text" id="t" list="tl" maxlength="60" placeholder="Escreva o tipo (ex.: Manutenção)" autocomplete="off">
+    <datalist id="tl"></datalist>
+    <label for="x">Descrição</label>
+    <input type="text" id="x" placeholder="O que foi feito?" autocomplete="off">
+    <div class="err" id="er"></div>
+    <button class="btn full" id="sv" type="button">Adicionar afazer</button>
+    <button class="btn sec full" id="cc" type="button" hidden>Cancelar edição</button>
+  </form>
+
+  <div class="nav">
+    <button class="btn sec" id="pv" type="button" aria-label="Dia anterior">‹</button>
+    <input type="date" id="v" aria-label="Dia exibido">
+    <button class="btn sec" id="nx" type="button" aria-label="Próximo dia">›</button>
+  </div>
+
+  <div class="card">
+    <div class="sum"><span id="ttl">Afazeres do dia</span><span class="tot" id="tot">0h</span></div>
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <div class="card" id="lst"></div>
+  <button class="btn sec full" id="ex" type="button" hidden>⬇️ Baixar tudo (CSV)</button>
+  </section>
+
+  <section id="pL" hidden>
+    <div class="sub" id="lres"></div>
+    <form class="card" id="lf" onsubmit="return false">
+      <label for="lt">O que você precisa lembrar?</label>
+      <input type="text" id="lt" maxlength="140" placeholder="Ex.: Enviar relatório ao Carlos" autocomplete="off">
+      <div class="row">
+        <div><label for="ld">Data</label><input type="date" id="ld"></div>
+        <div><label for="lh">Hora</label><input type="time" id="lh"></div>
+      </div>
+      <label for="lp">Prioridade</label>
+      <select id="lp"><option value="alta">Alta</option><option value="media" selected>Média</option><option value="baixa">Baixa</option></select>
+      <label for="ln">Observações (opcional)</label>
+      <textarea id="ln" rows="2" maxlength="500"></textarea>
+      <div class="err" id="ler"></div>
+      <button class="btn full" id="lsv" type="button">Adicionar lembrete</button>
+      <button class="btn sec full" id="lcc" type="button" hidden>Cancelar edição</button>
+    </form>
+    <div class="flt" id="lflt" role="group" aria-label="Filtrar lembretes">
+      <button type="button" data-f="pendentes" aria-pressed="true">Pendentes</button>
+      <button type="button" data-f="concluidos" aria-pressed="false">Concluídos</button>
+      <button type="button" data-f="todos" aria-pressed="false">Todos</button>
+    </div>
+    <div class="card" id="llst"></div>
+    <button class="btn sec full" id="lcl" type="button">Apagar concluídos</button>
+  </section>
+
+  <section id="pC" hidden>
+    <div class="nav">
+      <button class="btn sec" id="cpv" type="button" aria-label="Dia anterior">‹</button>
+      <input type="date" id="cv" aria-label="Dia do cronograma">
+      <button class="btn sec" id="cnx" type="button" aria-label="Próximo dia">›</button>
+    </div>
+    <div class="card">
+      <div class="sum"><span id="cttl">Cronograma</span><span class="tot" id="cprog">—</span></div>
+      <div class="pbar"><i id="cbar"></i></div>
+    </div>
+    <div class="card" id="clst"></div>
+    <p class="sub">Para colocar um lembrete aqui, toque em “🗓 Resolver hoje” na aba Lembretes. Defina o horário no relógio ao lado de cada item.</p>
+  </section>
+
+  <div class="card bk">
+    <div class="sum"><span>Backup</span><span id="bkst"></span></div>
+    <p class="sub" style="margin:4px 0 10px">Um arquivo com apontamentos, lembretes e cronograma, para guardar onde você quiser. Restaurar junta o arquivo ao que já existe, sem apagar nada.</p>
+    <div class="row"><button class="btn" id="bkd" type="button">⬇️ Baixar backup</button><button class="btn sec" id="bkr" type="button">⬆️ Restaurar backup</button></div>
+    <input type="file" id="bkf" accept=".json,application/json" hidden>
+  </div>
+</main>
+
+<script>
+(function(){
+var TIPOS=["Manutenção","Instalação","Atendimento","Reunião","Administrativo","Deslocamento","Treinamento"];
+var $=function(i){return document.getElementById(i)};
+var tasks=[],col=null,editing=null,dl=null,LS="afazeres:v1";
+
+function hoje(){var n=new Date();return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0")}
+function shift(s,n){var p=s.split("-"),d=new Date(+p[0],+p[1]-1,+p[2]+n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function mins(a,b){var x=a.split(":"),y=b.split(":");var m=(+y[0]*60+ +y[1])-(+x[0]*60+ +x[1]);return m<0?m+1440:m}
+function fmt(m){var h=Math.floor(m/60),r=m%60;return h&&r?h+"h "+r+"min":h?h+"h":r+"min"}
+function br(s){var p=s.split("-");return p[2]+"/"+p[1]+"/"+p[0]}
+function status(t,ok){var s=$("st");s.textContent=t;s.className=ok?"ok":"warn"}
+
+$("d").value=hoje();$("v").value=hoje();
+function pad(n){return String(n).padStart(2,"0")}
+(function(){var H="",M="";for(var k=0;k<24;k++)H+='<option>'+pad(k)+'</option>';for(var j=0;j<60;j++)M+='<option>'+pad(j)+'</option>';
+["i","e"].forEach(function(p){$(p+"h").innerHTML='<option value="">hh</option>'+H;$(p+"m").innerHTML='<option value="">mm</option>'+M;
+function upd(ev){var h=$(p+"h"),m=$(p+"m");if(ev&&ev.target===h&&h.value&&!m.value)m.value="00";$(p).value=(h.value&&m.value)?h.value+":"+m.value:""}
+$(p+"h").onchange=upd;$(p+"m").onchange=upd})})();
+function syncSel(){["i","e"].forEach(function(p){var s=($(p).value||":").split(":");$(p+"h").value=s[0]||"";$(p+"m").value=s[1]||""})}
+function tipoDe(t){var n=(t.outro||t.type||"").trim();return n||"Outros"}
+function fillTipos(){var seen={},out=[];tasks.slice().sort(function(a,b){return (b.date+b.start)<(a.date+a.start)?-1:1}).forEach(function(t){var n=tipoDe(t);if(n!=="Outros"&&!seen[n.toLowerCase()]){seen[n.toLowerCase()]=1;out.push(n)}});TIPOS.forEach(function(n){if(!seen[n.toLowerCase()]){seen[n.toLowerCase()]=1;out.push(n)}});var L=$("tl");L.innerHTML="";out.forEach(function(n){var o=document.createElement("option");o.value=n;L.appendChild(o)})}
+
+function lsLoad(){try{return JSON.parse(localStorage.getItem(LS)||"[]")}catch(e){return[]}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify(tasks))}catch(e){}}
+
+function render(){
+  fillTipos();
+  var day=$("v").value;
+  var list=tasks.filter(function(t){return t.date===day}).sort(function(a,b){return a.start<b.start?-1:1});
+  var total=0,by={};
+  list.forEach(function(t){if(!t.end)return;var m=mins(t.start,t.end);total+=m;var kt=tipoDe(t);by[kt]=(by[kt]||0)+m});
+  $("ttl").textContent="Afazeres de "+br(day);
+  $("tot").textContent=fmt(total);
+  $("chips").innerHTML="";
+  Object.keys(by).forEach(function(k){var c=document.createElement("span");c.className="chip";c.textContent=k+": "+fmt(by[k]);$("chips").appendChild(c)});
+  var L=$("lst");L.innerHTML="";
+  if(!list.length){L.innerHTML='<div class="empty">Nenhum afazer neste dia.</div>';}
+  list.forEach(function(t){
+    var it=document.createElement("div");it.className="item";
+    var top=document.createElement("div");top.className="top";
+    var a=document.createElement("span");a.textContent=t.start+" – "+(t.end||"…");
+    var b=document.createElement("span");b.textContent=t.end?fmt(mins(t.start,t.end)):"em andamento";
+    top.appendChild(a);top.appendChild(b);
+    var tg=document.createElement("span");tg.className="tag";tg.textContent=t.outro?t.type+" – "+t.outro:t.type;
+    var ds=document.createElement("div");ds.className="dsc";ds.textContent=t.desc;
+    var ac=document.createElement("div");ac.className="act";
+    var be=document.createElement("button");be.textContent="Editar";be.onclick=function(){edit(t)};
+    var bd=document.createElement("button");bd.textContent="Excluir";bd.className="del";bd.onclick=function(){if(bd.dataset.c){del(t);return}bd.dataset.c="1";bd.textContent="Toque de novo para confirmar";setTimeout(function(){delete bd.dataset.c;bd.textContent="Excluir"},4000)};
+    ac.appendChild(be);ac.appendChild(bd);
+    it.appendChild(top);it.appendChild(tg);it.appendChild(ds);it.appendChild(ac);L.appendChild(it);
+  });
+  $("ex").hidden=!(dl&&tasks.length);
+}
+
+function reset(){editing=null;$("i").value="";$("e").value="";syncSel();$("t").value="";$("x").value="";$("er").textContent="";$("sv").textContent="Adicionar afazer";$("cc").hidden=true}
+function edit(t){editing=t.id;$("d").value=t.date;$("i").value=t.start;$("e").value=t.end||"";syncSel();$("t").value=tipoDe(t);$("x").value=t.desc;$("sv").textContent="Salvar alterações";$("cc").hidden=false;window.scrollTo({top:0,behavior:"smooth"})}
+function del(t){
+  if(col){col.doc(t.id).delete().catch(function(){$("er").textContent="Não foi possível excluir."})}
+  else{tasks=tasks.filter(function(x){return x.id!==t.id});lsSave();render()}
+}
+
+function save(){
+  var o={date:$("d").value,start:norm($("i").value),end:norm($("e").value),type:$("t").value.trim().replace(/\s+/g," "),outro:"",desc:$("x").value.trim()};
+  if(($("i").value&&!o.start)||($("e").value&&!o.end)){$("er").textContent="Hora inválida. Use o formato HH:MM (ex.: 08:30).";return}
+  if(!o.date||!o.start||!o.type||!o.desc){$("er").textContent="Preencha data, hora inicial, tipo e descrição.";return}
+  $("er").textContent="";
+  var id=editing||("t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+  o.id=id;
+  $("v").value=o.date;
+  if(col){
+    col.doc(id).set(o).then(reset).catch(function(){$("er").textContent="Não foi possível salvar na nuvem."});
+  }else{
+    var k=tasks.findIndex(function(x){return x.id===id});
+    if(k>=0)tasks[k]=o;else tasks.push(o);
+    lsSave();reset();render();
+  }
+}
+
+$("sv").onclick=save;$("cc").onclick=reset;
+function norm(v){var d=String(v).replace(/\D/g,"").slice(0,4);if(!d)return"";var h,m;if(d.length<=2){h=d.padStart(2,"0");m="00"}else if(d.length===3){h="0"+d[0];m=d.slice(1)}else{h=d.slice(0,2);m=d.slice(2)}return(+h<24&&+m<60)?h+":"+m:""}
+["i","e"].forEach(function(id){var el=$(id);
+  el.addEventListener("input",function(){el.value=el.value.replace(/[^\d:]/g,"").slice(0,5)});
+  el.addEventListener("focus",function(){$("er").textContent=""});
+  el.addEventListener("blur",function(){var n=norm(el.value);if(n||!el.value)el.value=n;else $("er").textContent="Hora inválida. Use o formato HH:MM (ex.: 08:30)."});
+});
+$("v").onchange=function(){if(!$("v").value)$("v").value=hoje();render()};
+$("pv").onclick=function(){$("v").value=shift($("v").value,-1);render()};
+$("nx").onclick=function(){$("v").value=shift($("v").value,1);render()};
+$("ex").onclick=function(){
+  if(!dl)return;
+  var q=function(s){return '"'+String(s).replace(/"/g,'""')+'"'};
+  var rows=tasks.slice().sort(function(a,b){return (a.date+a.start)<(b.date+b.start)?-1:1}).map(function(t){return [br(t.date),t.start,t.end||"",t.end?fmt(mins(t.start,t.end)):"",t.outro?t.type+" – "+t.outro:t.type,t.desc].map(q).join(";")});
+  var csv="﻿"+["Data","Início","Fim","Duração","Tipo","Descrição"].map(q).join(";")+"\n"+rows.join("\n");
+  dl.save({filename:"afazeres.csv",data:csv}).catch(function(){});
+};
+
+var lem=[],lcol=null,lfil="pendentes",ledit=null,LK="lembretes-trabalho",PESO={alta:0,media:1,baixa:2};
+function lLoad(){try{var a=JSON.parse(localStorage.getItem(LK)||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}}
+function lSave(){try{localStorage.setItem(LK,JSON.stringify(lem))}catch(e){}}
+function prazo(i){if(!i.data)return null;var p=i.data.split("-"),h=(i.hora||"23:59").split(":");return new Date(+p[0],+p[1]-1,+p[2],+h[0],+h[1])}
+function lfmt(i){return i.data?br(i.data)+(i.hora?" às "+i.hora:""):"Sem data"}
+function lrender(){
+  crender();
+  var agora=new Date(),pend=lem.filter(function(i){return!i.feito});
+  var atr=pend.filter(function(i){var p=prazo(i);return p&&p<agora}).length;
+  $("lres").textContent=pend.length?pend.length+(pend.length===1?" pendente":" pendentes")+(atr?" · "+atr+" atrasado"+(atr>1?"s":""):""):"Nada pendente.";
+  var bg=$("lbdg");bg.hidden=!pend.length;bg.textContent=pend.length;bg.style.background=atr?"":"var(--mut)";
+  var list=lem.filter(function(i){return lfil==="todos"||(lfil==="pendentes"?!i.feito:!!i.feito)});
+  list.sort(function(a,b){return((a.feito?1:0)-(b.feito?1:0))||((prazo(a)||Infinity)-(prazo(b)||Infinity))||((PESO[a.prio]||1)-(PESO[b.prio]||1))});
+  var L=$("llst");L.innerHTML="";
+  if(!list.length){L.innerHTML='<div class="empty">Nenhum lembrete aqui.</div>';return}
+  list.forEach(function(i){
+    var pr=PESO[i.prio]!=null?i.prio:"media";
+    var li=document.createElement("div");li.className="lem "+pr+(i.feito?" done":"")+(i.id===ledit?" editing":"");
+    var cb=document.createElement("input");cb.type="checkbox";cb.checked=!!i.feito;cb.setAttribute("aria-label","Concluir");
+    cb.onchange=function(){lput(Object.assign({},i,{feito:cb.checked}))};
+    var bd=document.createElement("div");bd.className="bd";
+    var tt=document.createElement("div");tt.className="tt";tt.textContent=i.titulo;
+    var mt=document.createElement("div");mt.className="mt";
+    var p=prazo(i);
+    if(!i.feito&&p&&p<agora){var s=document.createElement("span");s.className="late";s.textContent="Atrasado";mt.appendChild(s);mt.appendChild(document.createTextNode(" · "))}
+    mt.appendChild(document.createTextNode(lfmt(i)+" · Prioridade "+(pr==="media"?"média":pr)));
+    bd.appendChild(tt);bd.appendChild(mt);
+    if(i.nota){var n=document.createElement("div");n.className="dsc";n.textContent=i.nota;bd.appendChild(n)}
+    var ac=document.createElement("div");ac.className="act";
+    var be=document.createElement("button");be.type="button";be.textContent="Editar";be.onclick=function(){lstart(i)};
+    var bx=document.createElement("button");bx.type="button";bx.textContent="Excluir";bx.className="del";
+    bx.onclick=function(){if(bx.dataset.c){ldel(i.id);return}bx.dataset.c="1";bx.textContent="Toque de novo para confirmar";setTimeout(function(){delete bx.dataset.c;bx.textContent="Excluir"},4000)};
+    if(!i.feito){var hj=hoje(),bp=document.createElement("button");bp.type="button";bp.className="pl";
+      if(i.dia){bp.textContent=i.dia===hj?"🗓 No cronograma de hoje":"🗓 No cronograma de "+br(i.dia);bp.onclick=function(){$("cv").value=i.dia<hj?hj:i.dia;tab("C")}}
+      else{bp.textContent="🗓 Resolver hoje";bp.onclick=function(){lput(Object.assign({},i,{dia:hj}))}}
+      ac.appendChild(bp)}
+    ac.appendChild(be);ac.appendChild(bx);bd.appendChild(ac);
+    li.appendChild(cb);li.appendChild(bd);L.appendChild(li);
+  });
+}
+function lput(o){
+  if(lcol){lcol.doc(o.id).set(o).catch(function(){$("ler").textContent="Não foi possível salvar na nuvem."})}
+  else{var k=lem.findIndex(function(x){return x.id===o.id});if(k>=0)lem[k]=o;else lem.push(o);lSave();lrender()}
+}
+function ldel(id){
+  if(id===ledit)lreset();
+  if(lcol){lcol.doc(id).delete().catch(function(){$("ler").textContent="Não foi possível excluir."})}
+  else{lem=lem.filter(function(x){return x.id!==id});lSave();lrender()}
+}
+function lreset(){ledit=null;$("lt").value="";$("ld").value="";$("lh").value="";$("lp").value="media";$("ln").value="";$("ler").textContent="";$("lsv").textContent="Adicionar lembrete";$("lcc").hidden=true;lrender()}
+function lstart(i){ledit=i.id;$("lt").value=i.titulo;$("ld").value=i.data||"";$("lh").value=i.hora||"";$("lp").value=PESO[i.prio]!=null?i.prio:"media";$("ln").value=i.nota||"";$("lsv").textContent="Salvar alterações";$("lcc").hidden=false;lrender();window.scrollTo({top:0,behavior:"smooth"});$("lt").focus()}
+$("lsv").onclick=function(){
+  var t=$("lt").value.trim();if(!t){$("ler").textContent="Escreva o que você precisa lembrar.";$("lt").focus();return}
+  var atual=ledit&&lem.find(function(x){return x.id===ledit});
+  var o=Object.assign({},atual||{},{id:atual?atual.id:("l"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),feito:atual?!!atual.feito:false,titulo:t,data:$("ld").value,hora:$("lh").value,prio:$("lp").value,nota:$("ln").value.trim()});
+  lput(o);lreset();$("lt").focus();
+};
+$("lcc").onclick=lreset;
+$("lflt").onclick=function(e){var f=e.target.dataset&&e.target.dataset.f;if(!f)return;lfil=f;[].forEach.call($("lflt").children,function(b){b.setAttribute("aria-pressed",b.dataset.f===f)});lrender()};
+$("lcl").onclick=function(){
+  var b=$("lcl"),feitos=lem.filter(function(i){return i.feito});if(!feitos.length)return;
+  if(!b.dataset.c){b.dataset.c="1";b.textContent="Toque de novo para apagar "+feitos.length+" concluído"+(feitos.length>1?"s":"");setTimeout(function(){delete b.dataset.c;b.textContent="Apagar concluídos"},4000);return}
+  delete b.dataset.c;b.textContent="Apagar concluídos";
+  if(lcol){feitos.forEach(function(i){lcol.doc(i.id).delete().catch(function(){})})}
+  else{lem=lem.filter(function(i){return!i.feito});lSave();lrender()}
+};
+function prv(p){return PESO[p]==null?1:PESO[p]}
+function citem(i,acts){
+  var pr=PESO[i.prio]!=null?i.prio:"media",hj=hoje();
+  var li=document.createElement("div");li.className="lem "+pr+(i.feito?" done":"");
+  var cb=document.createElement("input");cb.type="checkbox";cb.checked=!!i.feito;cb.setAttribute("aria-label","Concluir");
+  cb.onchange=function(){lput(Object.assign({},i,{feito:cb.checked}))};
+  var hp=document.createElement("input");hp.type="time";hp.className="hp";hp.value=i.hp||"";hp.setAttribute("aria-label","Horário planejado");
+  hp.onchange=function(){lput(Object.assign({},i,{hp:hp.value}))};
+  var bd=document.createElement("div");bd.className="bd";
+  var tt=document.createElement("div");tt.className="tt";tt.textContent=i.titulo;
+  var mt=document.createElement("div");mt.className="mt";
+  mt.textContent="Prioridade "+(pr==="media"?"média":pr)+(i.data?" · prazo "+lfmt(i):"")+(!i.feito&&i.dia&&i.dia<hj?" · era para "+br(i.dia):"");
+  bd.appendChild(tt);bd.appendChild(mt);
+  if(i.nota){var n=document.createElement("div");n.className="dsc";n.textContent=i.nota;bd.appendChild(n)}
+  var ac=document.createElement("div");ac.className="act";
+  acts.forEach(function(a){var b=document.createElement("button");b.type="button";b.textContent=a[0];b.onclick=function(){lput(Object.assign({},i,a[1]))};ac.appendChild(b)});
+  bd.appendChild(ac);
+  li.appendChild(cb);li.appendChild(hp);li.appendChild(bd);return li;
+}
+function crender(){
+  var cv=$("cv");if(!cv.value)cv.value=hoje();
+  var day=cv.value,hj=hoje();
+  var ord=function(a,b){var x=a.hp||"99",y=b.hp||"99";return((a.feito?1:0)-(b.feito?1:0))||(x<y?-1:x>y?1:0)||(prv(a.prio)-prv(b.prio))};
+  var list=lem.filter(function(i){return i.dia===day}).sort(ord);
+  var old=day===hj?lem.filter(function(i){return i.dia&&i.dia<hj&&!i.feito}).sort(ord):[];
+  var fe=list.filter(function(i){return i.feito}).length;
+  $("cttl").textContent=(day===hj?"Hoje, ":"")+br(day);
+  $("cprog").textContent=list.length?fe+"/"+list.length+" feitos":"—";
+  $("cbar").style.width=list.length?Math.round(fe/list.length*100)+"%":"0";
+  var pt=lem.filter(function(i){return!i.feito&&i.dia&&i.dia<=hj}).length;
+  var bg=$("cbdg");bg.hidden=!pt;bg.textContent=pt;
+  var L=$("clst");L.innerHTML="";
+  var am=shift(day,1);
+  list.forEach(function(i){L.appendChild(citem(i,i.feito?[]:[["Passar p/ amanhã",{dia:am}],["Tirar do dia",{dia:""}]]))});
+  if(old.length){var h=document.createElement("div");h.className="chd";h.textContent="Ficou de dias anteriores";L.appendChild(h);
+    old.forEach(function(i){L.appendChild(citem(i,[["Trazer para hoje",{dia:hj}],["Tirar do cronograma",{dia:""}]]))})}
+  if(!list.length&&!old.length)L.innerHTML='<div class="empty">Nada no cronograma deste dia.</div>';
+}
+$("cv").onchange=function(){if(!$("cv").value)$("cv").value=hoje();crender()};
+$("cpv").onclick=function(){$("cv").value=shift($("cv").value||hoje(),-1);crender()};
+$("cnx").onclick=function(){$("cv").value=shift($("cv").value||hoje(),1);crender()};
+function tab(w){if(["A","L","C"].indexOf(w)<0)w="A";["A","L","C"].forEach(function(k){$("p"+k).hidden=k!==w;$("t"+k).setAttribute("aria-selected",k===w)});if(w==="C")crender();try{localStorage.setItem("aba:v1",w)}catch(e){}}
+$("tA").onclick=function(){tab("A")};$("tL").onclick=function(){tab("L")};$("tC").onclick=function(){$("cv").value=hoje();tab("C")};
+try{tab(localStorage.getItem("aba:v1")||"A")}catch(e){}
+setInterval(lrender,60000);
+
+function pick(o,ks){var r={};ks.forEach(function(k){if(o[k]!=null)r[k]=String(o[k])});return r}
+var OKID=/^[A-Za-z0-9_-]{1,64}$/;
+function bkst(t,ok){var s=$("bkst");s.textContent=t;s.style.color=ok?"var(--ok)":"var(--dg)"}
+$("bkd").onclick=function(){
+  var data=JSON.stringify({app:"apontamentos-lembretes",versao:1,criado:new Date().toISOString(),apontamentos:tasks,lembretes:lem},null,1);
+  var nome="backup-trabalho-"+hoje()+".json";
+  if(dl){dl.save({filename:nome,data:data}).then(function(){bkst("Backup baixado: "+tasks.length+" apontamentos, "+lem.length+" lembretes",true)}).catch(function(){bkst("Não foi possível baixar.",false)})}
+  else if(window.Blob&&URL.createObjectURL){try{var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([data],{type:"application/json"}));a.download=nome;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000);bkst("Backup baixado: "+tasks.length+" apontamentos, "+lem.length+" lembretes",true)}catch(e){bkst("Não foi possível baixar.",false)}}
+  else if(navigator.clipboard){navigator.clipboard.writeText(data).then(function(){bkst("Download indisponível aqui: backup copiado. Cole num arquivo .json.",true)}).catch(function(){bkst("Não foi possível gerar o backup aqui.",false)})}
+  else bkst("Abra o app pelo link do Claude para baixar.",false);
+};
+$("bkr").onclick=function(){$("bkf").value="";$("bkf").click()};
+$("bkf").onchange=function(){
+  var f=$("bkf").files[0];if(!f)return;
+  f.text().then(function(txt){
+    var j=JSON.parse(txt);
+    if(!j||j.app!=="apontamentos-lembretes"||!Array.isArray(j.apontamentos)||!Array.isArray(j.lembretes))throw 0;
+    var na=0,nl=0;
+    j.apontamentos.forEach(function(t){if(!t||!OKID.test(String(t.id))||!t.date||!t.start)return;var o=pick(t,["id","date","start","end","type","outro","desc"]);
+      if(col)col.doc(o.id).set(o).catch(function(){});else{var k=tasks.findIndex(function(x){return x.id===o.id});if(k>=0)tasks[k]=o;else tasks.push(o)}na++});
+    j.lembretes.forEach(function(i){if(!i||!OKID.test(String(i.id))||!i.titulo)return;var o=pick(i,["id","titulo","data","hora","prio","nota","dia","hp"]);o.feito=i.feito===true;
+      if(lcol)lcol.doc(o.id).set(o).catch(function(){});else{var k=lem.findIndex(function(x){return x.id===o.id});if(k>=0)lem[k]=o;else lem.push(o)}nl++});
+    if(!col){lsSave();render()}if(!lcol){lSave();lrender()}
+    bkst("Restaurados "+na+" apontamentos e "+nl+" lembretes.",true);
+  }).catch(function(){bkst("Arquivo inválido: use um backup baixado deste app.",false)});
+};
+
+(async function init(){
+  var db=null,user=null;
+  try{
+    if(window.claude&&window.claude.use){
+      user=await window.claude.use("user");
+      db=await window.claude.use("db");
+      dl=await window.claude.use("downloads");
+    }
+  }catch(e){}
+  if(db&&user){
+    try{
+      var uid=await user.id();
+      if(uid){
+        col=db.collection("data/users/"+uid+"/tasks");
+        col.onSnapshot(function(s){
+          tasks=s.docs.map(function(d){var o=d.data()||{};o.id=d.id;return o});
+          render();
+        },function(){col=null;tasks=lsLoad();status("Nuvem indisponível — salvando só neste aparelho",false);render()});
+        lcol=db.collection("data/users/"+uid+"/lembretes");
+        lcol.onSnapshot(function(s){
+          lem=s.docs.map(function(d){var o=d.data()||{};o.id=d.id;return o});
+          lrender();
+        },function(){lcol=null;lem=lLoad();lrender()});
+        status("☁️ Salvo na nuvem (somente você vê)",true);
+        render();lrender();return;
+      }
+    }catch(e){}
+  }
+  lem=lLoad();lrender();
+  tasks=lsLoad();
+  status("💾 Salvo só neste aparelho (abra pelo link do Claude, logado, para usar a nuvem)",false);
+  render();
+})();
+})();
+</script>
+</body>
+</html>
